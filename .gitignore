@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+_preview
+*.local
+.vite
+.env
+.env.*
+*.log
