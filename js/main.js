@@ -21,8 +21,11 @@
 
   document.querySelectorAll("[data-scroll]").forEach((link) => {
     link.addEventListener("click", (event) => {
+      const id = link.getAttribute("data-scroll");
+      const target = id === "top" ? true : document.getElementById(id);
+      if (!target) return;
       event.preventDefault();
-      scrollToId(link.getAttribute("data-scroll"));
+      scrollToId(id);
       if (navLinks?.classList.contains("open")) {
         navLinks.classList.remove("open");
         navToggle?.setAttribute("aria-expanded", "false");
@@ -35,7 +38,27 @@
       const open = navLinks.classList.toggle("open");
       navToggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
+
+    navLinks.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        navToggle.setAttribute("aria-expanded", "false");
+      });
+    });
   }
+
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  document.querySelectorAll(".nav-links a[href], .footer-links a[href]").forEach((link) => {
+    try {
+      const url = new URL(link.href, window.location.href);
+      const linkPath = url.pathname.replace(/\/+$/, "") || "/";
+      if (linkPath !== "/" && path.endsWith(linkPath)) {
+        link.classList.add("is-active");
+      }
+    } catch (_) {
+      /* ignore bad hrefs */
+    }
+  });
 
   document.querySelectorAll(".acc-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -55,33 +78,37 @@
   });
 
   const revealEls = document.querySelectorAll(
-    ".quote-banner, .chapter, .stories-top, .author-block, .memorial-block, .faq-grid, .final-cta .cta-inner"
+    ".quote-banner, .chapter, .stories-top, .author-block, .memorial-block, .faq-grid, .final-cta .cta-inner, .page-hero, .page-section, .contact-grid, .get-book-layout"
   );
 
-  revealEls.forEach((el) => el.classList.add("reveal"));
+  if (revealEls.length && "IntersectionObserver" in window) {
+    revealEls.forEach((el) => el.classList.add("reveal"));
 
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          io.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-  );
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
 
-  revealEls.forEach((el) => io.observe(el));
+    revealEls.forEach((el) => io.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add("visible"));
+  }
 
   const header = document.querySelector(".site-header");
+  let scrollQueued = false;
+
   const onScroll = () => {
     if (!header) return;
     header.style.boxShadow =
       window.scrollY > 12 ? "0 10px 30px rgba(0,0,0,0.35)" : "none";
   };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
 
   const sectionLinks = [...document.querySelectorAll(".nav-links a[data-scroll]")];
   const sections = sectionLinks
@@ -93,6 +120,7 @@
     .filter(Boolean);
 
   const setActiveNav = () => {
+    if (!sections.length) return;
     const marker = window.scrollY + 120;
     let current = sections[0];
     sections.forEach((item) => {
@@ -102,8 +130,44 @@
     current?.link.classList.add("is-active");
   };
 
-  if (sections.length) {
-    window.addEventListener("scroll", setActiveNav, { passive: true });
+  const onScrollFrame = () => {
+    scrollQueued = false;
+    onScroll();
     setActiveNav();
+  };
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      requestAnimationFrame(onScrollFrame);
+    },
+    { passive: true }
+  );
+
+  onScroll();
+  setActiveNav();
+
+  // Defer heavy section backgrounds until near viewport
+  const lazyBgs = document.querySelectorAll(".faq-bg, .cta-bg");
+  if (lazyBgs.length) {
+    const loadBg = (el) => el.classList.add("is-loaded");
+    if ("IntersectionObserver" in window) {
+      const bgIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              loadBg(entry.target);
+              bgIo.unobserve(entry.target);
+            }
+          });
+        },
+        { rootMargin: "200px 0px" }
+      );
+      lazyBgs.forEach((el) => bgIo.observe(el));
+    } else {
+      lazyBgs.forEach(loadBg);
+    }
   }
 })();
