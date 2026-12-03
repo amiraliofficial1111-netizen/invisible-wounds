@@ -410,7 +410,28 @@ a {
   color: var(--cream);
   letter-spacing: -0.01em;
   text-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
-  margin-bottom: 22px;
+  margin-bottom: 14px;
+}
+
+.hero-subtitle {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto 22px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  line-height: 1.45;
+}
+
+.hero-subtitle em {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 
 .hero-desc {
@@ -754,7 +775,7 @@ a {
 }
 
 .story-card-service .story-card-bg {
-  object-position: 72% center;
+  object-position: center 20%;
 }
 
 .story-card-text {
@@ -834,6 +855,14 @@ a {
   min-width: 0;
   position: relative;
   z-index: 1;
+}
+
+.memorial-copy {
+  text-align: center;
+}
+
+.memorial-copy .star-divider {
+  justify-content: center;
 }
 
 .author-copy h2,
